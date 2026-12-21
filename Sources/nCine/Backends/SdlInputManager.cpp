@@ -18,6 +18,7 @@
 #	include "SDL2/SDL.h"
 #else
 #	include <SDL.h>
+#include "../../../ports/pandory/sdl207compat.h" // Pandory DX: SDL 2.0.7 compatibility
 #endif
 
 #include <cstring>
@@ -738,7 +739,7 @@ namespace nCine::Backends
 		}
 
 		if (event.type == SDL_FINGERDOWN) {
-			if (index >= 0 || _touchEvent.Count >= TouchEvent::MaxPointers || !SdlGfxDevice::IsMainWindow(event.tfinger.windowID)) {
+			if (index >= 0 || _touchEvent.Count >= TouchEvent::MaxPointers || false /* SDL 2.0.7 has no windowID in touch events */) {
 				return;
 			}
 			std::int32_t id = 0;

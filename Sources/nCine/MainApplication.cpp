@@ -9,6 +9,7 @@
 #if (defined(WITH_SDL2) || defined(WITH_SDL3))
 #	include "Backends/SdlGfxDevice.h"
 #	include "Backends/SdlInputManager.h"
+#	include "../../ports/pandory/sdl207compat.h" // Pandory DX: SDL 2.0.7 compatibility
 #	if defined(DEATH_TARGET_WIIU)
 #		include <SDL2/SDL_syswm.h>
 #	endif

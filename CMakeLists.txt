@@ -189,3 +189,8 @@ elseif(NOT WINDOWS_PHONE AND NOT WINDOWS_STORE AND NOT ANDROID AND NOT NCINE_BUI
 endif()
 include(ncine_strip_binaries)
 
+# Pandory DX: the cabinet's key layout as the default controls (see Sources/Jazz2/Input/ControlScheme.cpp)
+option(PANDORY_CABINET "Default controls for the Pandory DX cabinet buttons" OFF)
+if(PANDORY_CABINET AND TARGET jazz2)
+	set_property(SOURCE ${CMAKE_SOURCE_DIR}/Sources/Jazz2/Input/ControlScheme.cpp APPEND PROPERTY COMPILE_DEFINITIONS PANDORY_CABINET)
+endif()

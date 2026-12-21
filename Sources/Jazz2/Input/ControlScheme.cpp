@@ -189,6 +189,37 @@ namespace Jazz2::Input
 				current[(std::int32_t)PlayerAction::Menu].Targets.push_back(CreateTarget(i, ButtonName::Start));
 			}
 		}
+#if defined(PANDORY_CABINET) && defined(NCINE_HAS_KEYBOARD)
+		// Pandory DX cabinet: the buttons are the keys A..F (1st player) and K..P (2nd), the Start keys are 1 and 2.
+		// Replaces the keyboard defaults above (they would clash: A is also the 2nd player's Left there).
+		{
+			auto setKey = [](ControlSchemeMapping& mapping, Keys key) {
+				mapping.Targets.clear();
+				mapping.Targets.push_back(CreateTarget(key));
+			};
+			auto p1 = GetMappings(0);
+			setKey(p1[(std::int32_t)PlayerAction::Fire], Keys::A);          // button 1
+			setKey(p1[(std::int32_t)PlayerAction::Jump], Keys::B);          // button 2
+			setKey(p1[(std::int32_t)PlayerAction::Run], Keys::C);           // button 3
+			setKey(p1[(std::int32_t)PlayerAction::ChangeWeapon], Keys::D);  // button 4
+			setKey(p1[(std::int32_t)PlayerAction::Menu], Keys::D1);         // Start
+			p1[(std::int32_t)PlayerAction::Menu].Targets.push_back(CreateTarget(Keys::Escape));
+			p1[(std::int32_t)PlayerAction::SwitchToBlaster].Targets.clear(); // 1 is Start here
+			if constexpr (MaxSupportedPlayers >= 2) {
+				auto p2 = GetMappings(1);
+				setKey(p2[(std::int32_t)PlayerAction::Left], Keys::Home);
+				setKey(p2[(std::int32_t)PlayerAction::Right], Keys::End);
+				setKey(p2[(std::int32_t)PlayerAction::Up], Keys::PageUp);
+				setKey(p2[(std::int32_t)PlayerAction::Down], Keys::PageDown);
+				setKey(p2[(std::int32_t)PlayerAction::Buttstomp], Keys::PageDown);
+				setKey(p2[(std::int32_t)PlayerAction::Fire], Keys::K);
+				setKey(p2[(std::int32_t)PlayerAction::Jump], Keys::L);
+				setKey(p2[(std::int32_t)PlayerAction::Run], Keys::M);
+				setKey(p2[(std::int32_t)PlayerAction::ChangeWeapon], Keys::N);
+				setKey(p2[(std::int32_t)PlayerAction::Menu], Keys::D2);
+			}
+		}
+#endif
 	}
 
 	ProcessedInput ControlScheme::FetchProcessedInput(std::int32_t playerIndex, const BitArray& pressedKeys, const ArrayView<const JoyMappedState*> joyStates, std::uint64_t prevPressedActions, bool analogAsButtons)
