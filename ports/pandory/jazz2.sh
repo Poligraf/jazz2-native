@@ -24,6 +24,9 @@ echo "stack limit: $(ulimit -s), $(grep -E 'MemAvailable|MemFree' /proc/meminfo 
 [ -x /usr/bin/av_config_hp.sh ] && /usr/bin/av_config_hp.sh --set-playback internal >/dev/null 2>&1
 amixer cset name='Playback Path' 'HP' >/dev/null 2>&1
 AUDIODEV=internal; export AUDIODEV
+# OpenAL Soft would open the card with 32-bit float, which "internal" plays as static: alsoft.conf forces 16-bit.
+ALSOFT_CONF="${GAME_DIR}/alsoft.conf"; export ALSOFT_CONF
+ALSOFT_LOGLEVEL=3; export ALSOFT_LOGLEVEL   # logs the format OpenAL Soft opened
 HOLD=""; for P in $(fuser /dev/snd/pcmC*p 2>/dev/null); do case "$P" in *[!0-9]*) continue;; esac; HOLD="$HOLD $P($(cat /proc/$P/comm 2>/dev/null))"; done   # BusyBox fuser: no -v
 echo "audio: /tmp/alsa_device.cfg = $(cat /tmp/alsa_device.cfg 2>/dev/null), AUDIODEV=$AUDIODEV, card held by:${HOLD:- nobody}, mixer $(amixer cget name='Master Playback Volume' 2>/dev/null | sed -n 's/.*: values=//p')" >> "$LOG"
 # The volume knob: started from here the game would play at full volume. pandory_volume.sh sets the knob's level and
@@ -34,7 +37,10 @@ for VOL in "${GAME_DIR}/pandory_volume.sh" "${CARD}/pandory/pandory_volume.sh"; 
     if [ -f "$VOL" ]; then set -- sh "$VOL" run "$@"; break; fi
 done
 echo "volume knob: $(od -An -tu1 -j11 -N1 /tmp/pipe1 2>/dev/null | tr -d ' \n'), mixer before: $(amixer cget name='Master Playback Volume' 2>/dev/null | sed -n 's/.*: values=//p')" >> "$LOG"
-HOME="$GAME_DIR" \
+# Profile run (pgo.sh): the instrumented game writes its .gcda files to <game>/pgo when it ends normally (Quit in the menu).
+if [ -d "${GAME_DIR}/pgo" ]; then GCOV_PREFIX="${GAME_DIR}/pgo"; GCOV_PREFIX_STRIP=0; export GCOV_PREFIX GCOV_PREFIX_STRIP; fi
+# The device sets XDG_CONFIG_HOME (=/data), which wins over HOME: keep settings, saves and Jazz2.log on the card.
+XDG_CONFIG_HOME="${GAME_DIR}/.config" HOME="$GAME_DIR" \
     "$@" >> "$LOG" 2>&1
 EXIT_CODE=$?
 echo "${BIN_NAME} exit code: $EXIT_CODE (128 + n: killed by signal n)" >> "$LOG"
