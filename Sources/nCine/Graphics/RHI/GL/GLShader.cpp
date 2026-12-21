@@ -82,6 +82,28 @@ namespace nCine::RHI::GL
 		sourceStrings.push_back(CommonShaderDefines.data());
 		sourceLengths.push_back(static_cast<GLint>(CommonShaderDefines.size()));
 
+#if defined(RHI_GL_PROFILE_ES2)
+		// Pandory DX (Mali-400): fragment shaders have no highp, so the generated ESSL 100 ones fall back to mediump while the vertex
+		// ones keep the default highp. ESSL 100 wants a uniform used by both stages to have the same precision, and the Mali
+		// refuses to link otherwise (L0010 "differ on precision": uAmbientColor, uHorizonOffset), which left the main menu's
+		// shader without uniform data. The Mali-400's vertex processor computes in 32 bits whatever is asked, so asking for
+		// mediump costs nothing there. Only done when the fragment stage has no highp (desktop drivers are not affected).
+		static const bool fragmentHasNoHighp = []() {
+			GLint range[2] = { 0, 0 }, precision = 0;
+			glGetShaderPrecisionFormat(GL_FRAGMENT_SHADER, GL_HIGH_FLOAT, range, &precision);
+			return (precision == 0);
+		}();
+		if (fragmentHasNoHighp) {
+			GLint shaderType = 0;
+			glGetShaderiv(_glHandle, GL_SHADER_TYPE, &shaderType);
+			if (shaderType == GL_VERTEX_SHADER) {
+				static constexpr StringView VertexDefaultPrecision = "precision mediump float;\n"_s;
+				sourceStrings.push_back(VertexDefaultPrecision.data());
+				sourceLengths.push_back(static_cast<GLint>(VertexDefaultPrecision.size()));
+			}
+		}
+#endif
+
 		for (auto string : strings) {
 			sourceStrings.push_back(string.data());
 			sourceLengths.push_back(static_cast<GLint>(string.size()));
