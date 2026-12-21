@@ -12,6 +12,7 @@ GAME FILES
 CONTROLS (the cabinet)
   Player 1: arrows, button 1 (A) = fire, button 2 (B) = jump, button 3 (C) = run, button 4 (D) = change weapon, 1 = Start/menu
   Player 2: PageUp/PageDown/Home/End, K = fire, L = jump, M = run, N = change weapon, 2 = menu
+  Menus: arrows move, button 1 (A) chooses, Start (1) goes back / opens the pause menu; "Quit" is the last entry of the main menu.
   Down + jump in the air is the butt stomp. The controls can be changed in the game's options.
 
 FILES
