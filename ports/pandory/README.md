@@ -8,18 +8,17 @@ binary needs glibc 2.18 at most and no libstdc++ from the device. Rendering: nCi
 (the device's SDL 2.0.7; `sdl207compat.h` stands in for the few later SDL calls). Dependencies built with `deps.sh`:
 zlib, curl (no TLS) and OpenAL Soft (SDL2 backend); libopenmpt, lz4 and zstd are fetched by the project's own CMake.
 
-    # 1. toolchain: clone Poligraf/pandorydx-toolchain, then:   sh ports/pandory/cxxrt.sh     (libstdc++ 13, ~5 min)
-    # 2. dependencies:                                          sh ports/pandory/deps.sh
-    # 3. the game (flags exactly as used for the test build):
-    cmake -S . -B build-es2 -G Ninja -DCMAKE_TOOLCHAIN_FILE=$PWD/ports/pandory/gcc13_armhf.cmake \
-      -DPANDORY_SDK=<toolchain clone> -DPANDORY_CXXRT=<cxxrt.sh output> "-DPANDORY_EXTRA_FLAGS=-isystem <deps>/gl/include" \
-      -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="<deps>;<deps>/sdl;<deps>/gl" -DNCINE_PREFERRED_BACKEND=SDL2 \
-      -DNCINE_PREFERRED_RHI=OpenGL -DNCINE_RHI_GL_PROFILE=ES2 -DNCINE_WITH_GLEW=OFF -DNCINE_WITH_ANGELSCRIPT=OFF \
-      -DNCINE_WITH_BACKWARD=OFF -DNCINE_WITH_THREADS=ON -DNCINE_VERSION_FROM_GIT=OFF -DPANDORY_CABINET=ON \
-      -DOPENGLES2_INCLUDE_DIR=<deps>/gl/include -DZLIB_ROOT=<deps> -DSDL2_INCLUDE_DIR=<SDL 2.0.7>/include -DSDL2_LIBRARY=<deps>/sdl/lib/libSDL2.so
-    cmake --build build-es2
-    # 4. the link names the GL library by path; the device has it as libGLESv2.so.2:
-    patchelf --replace-needed <deps>/gl/lib/libEGL.so libGLESv2.so.2 build-es2/jazz2
+Host PC build (Manjaro; defaults in `env.sh`: toolchain checkout `/opt/pandorydx`, GCC 13.3 + prebuilt static libstdc++ 13 from the
+cps2recomp builder kit in `/opt/pandorydx/ports/.cache/cps2-kit`; override with `PDX=`, `KIT=`, `WORK=`). `cxxrt.sh` builds that
+libstdc++ yourself when you have the GCC 13.3 sources instead of the kit.
+
+    sh ports/pandory/deps.sh      # zlib, curl, OpenAL Soft, GLES2 folder -> $WORK/deps
+    sh ports/pandory/build.sh     # configure + build -> $WORK/build-es2/jazz2 (patchelf renames the GL library)
+    sh ports/pandory/package.sh   # strip, stage, zip -> $WORK/dist/jazz2.zip
+
+Notes: `gcc13_armhf.cmake` searches only the sysroot and the cross-built dependencies (`PANDORY_FIND_ROOTS`), so x86 libraries of the
+build PC are never picked up; it links `-ldl` (static OpenAL). Ogg Vorbis and MP3 are not built (not found, so off); libopenmpt,
+lz4 and zstd are fetched by the project's CMake. WebSocket TLS is off (`-DWITH_WEBSOCKET_TLS_BACKEND=None`, no network on the device).
 
 Source changes: `Sources/nCine/Backends/SdlInputManager.cpp` (no `windowID` in 2.0.7 touch events),
 `Sources/nCine/MainApplication.cpp` and `SdlInputManager.cpp` (include the SDL shim), `Sources/Jazz2/Input/ControlScheme.cpp` and
